@@ -5,7 +5,9 @@ export function client(ip) {
   const jar = new Map();
   return async (path, { method = 'GET', body, headers = {} } = {}) => {
     const h = { 'cf-connecting-ip': ip, ...headers };
+    for (const k of Object.keys(h)) if (h[k] === undefined) delete h[k];
     if (method !== 'GET' && !('x-app' in headers)) { h['x-app'] = '1'; h['content-type'] = 'application/json'; }
+    if (headers['content-type']) h['content-type'] = headers['content-type'];
     if (jar.size) h.cookie = [...jar].map(([k, v]) => `${k}=${v}`).join('; ');
     const res = await fetch(BASE + path, { method, headers: h, body: body === undefined ? (method === 'GET' ? undefined : '{}') : JSON.stringify(body) });
     for (const sc of res.headers.getSetCookie()) {

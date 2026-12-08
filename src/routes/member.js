@@ -2,7 +2,8 @@ import { Hono } from 'hono';
 import { clientIp, readJson, fail } from '../lib/http.js';
 import { normalizePin, isValidPin, pinLookup } from '../lib/pin.js';
 import { lockedMinutes, recordFailure, clearFailures } from '../lib/ratelimit.js';
-import { searchAudio } from '../lib/audio-search.js';
+import { searchAudio, groupSets } from '../lib/audio-search.js';
+import { saveProgress, attachResume } from '../lib/progress.js';
 import { createSession, readSession, replaceOtherSessions, endSession } from '../lib/session.js';
 
 const r = new Hono();
@@ -70,7 +71,36 @@ r.get('/me', requireMember, (c) => {
 // 음원 검색 (로그인한 회원은 모든 음원 검색 가능)
 r.get('/search', requireMember, async (c) => {
   const q = String(c.req.query('q') || '').slice(0, 100);
-  return c.json({ sets: await searchAudio(c.env.DB, q) });
+  const sets = await searchAudio(c.env.DB, q);
+  return c.json({ sets: await attachResume(c.env.DB, c.get('member').id, sets) });
+});
+
+// 세트 하나 + 이어듣기 정보 (플레이어를 열 때 최신 위치를 받는다)
+r.get('/set/:trackId', requireMember, async (c) => {
+  const db = c.env.DB;
+  const a = await db.prepare('SELECT set_key FROM audio_files WHERE track_id = ? AND missing = 0').bind(c.req.param('trackId')).first();
+  if (!a) return fail(c, 404, 'TRACK_NOT_FOUND', '음원을 찾을 수 없습니다.');
+  const { results } = await db.prepare('SELECT track_id, title, folder, set_key, part_no FROM audio_files WHERE set_key = ? AND missing = 0 ORDER BY part_no').bind(a.set_key).all();
+  const [set] = await attachResume(db, c.get('member').id, groupSets(results));
+  return c.json({ set });
+});
+
+// 이어듣기 위치 저장: { track, position, duration } (재생 중 약 20초마다, 멈춤·화면 이탈 시)
+async function progressHandler(c, body) {
+  const position = Number(body.position);
+  const duration = Number(body.duration) || 0;
+  if (!body.track || !isFinite(position) || position < 0 || position > 86400 || duration < 0 || duration > 86400) {
+    return fail(c, 400, 'BAD_INPUT', '잘못된 요청입니다.');
+  }
+  const ok = await saveProgress(c.env.DB, c.get('member').id, String(body.track), Math.min(position, duration || position), duration);
+  return ok ? c.json({ ok: true }) : fail(c, 404, 'TRACK_NOT_FOUND', '음원을 찾을 수 없습니다.');
+}
+r.post('/progress', requireMember, async (c) => progressHandler(c, await readJson(c)));
+// 화면을 떠날 때(새로고침·닫기) sendBeacon 으로 보내는 저장. 본문은 text/plain JSON.
+r.post('/progress-beacon', requireMember, async (c) => {
+  let body = {};
+  try { body = JSON.parse(await c.req.text()); } catch { /* 빈 본문 */ }
+  return progressHandler(c, body || {});
 });
 
 r.post('/logout', async (c) => {

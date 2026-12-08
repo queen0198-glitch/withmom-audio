@@ -1,6 +1,6 @@
 // API 호출 도우미. 변경 요청에는 CSRF 방지 헤더(X-App)를 붙인다.
-export async function api(path, { method = 'GET', body } = {}) {
-  const opt = { method, headers: { 'X-App': '1' }, credentials: 'same-origin' };
+export async function api(path, { method = 'GET', body, keepalive = false } = {}) {
+  const opt = { method, headers: { 'X-App': '1' }, credentials: 'same-origin', keepalive };
   if (body !== undefined) {
     opt.headers['Content-Type'] = 'application/json';
     opt.body = JSON.stringify(body);

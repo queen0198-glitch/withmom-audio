@@ -132,3 +132,7 @@ button.round.big:hover { background: var(--brand-dark); }
 .p-tracks { margin-top: 8px; }
 .p-tracks small { width: 100%; text-align: center; color: var(--muted); }
 .player .msg { margin: 6px 0 0; text-align: center; }
+.p-resume { background: var(--bg); border-radius: 14px; padding: 12px; margin-top: 10px; text-align: center; }
+.p-resume p { margin: 0 0 8px; font-weight: 600; }
+.p-resume button { margin: 4px; }
+.resume-hint { color: var(--brand-dark) !important; font-weight: 600; }

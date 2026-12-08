@@ -66,21 +66,26 @@ function showHome(root, code, me) {
   root.querySelector('#results').addEventListener('click', (e) => {
     const b = e.target.closest('[data-play]');
     if (!b) return;
-    const set = lastSets.find((s) => s.id === b.dataset.play);
-    if (set) openPlayer(set, { onLoggedOut: loggedOut });
+    if (!lastSets.some((s) => s.id === b.dataset.play)) return;
+    playSet(b.dataset.play);
   });
-  root.querySelector('#q').addEventListener('input', (e) => {
-    clearTimeout(t);
-    t = setTimeout(async () => {
-      const q = e.target.value.trim();
+  // 플레이어를 열 때마다 최신 이어듣기 위치를 받는다
+  async function playSet(trackId) {
+    const r = await api(`/api/member/set/${encodeURIComponent(trackId)}`);
+    if (r.status === 401) return loggedOut(r.data.message);
+    if (!r.ok) return alert(r.data.message || '재생할 수 없습니다.');
+    openPlayer(r.data.set, { onLoggedOut: loggedOut, onClose: () => runSearch() });
+  }
+  async function runSearch() {
+      const q = root.querySelector('#q').value.trim();
       const box = root.querySelector('#results');
       if (!q) { box.innerHTML = '<p class="sub">듣고 싶은 책 제목을 검색해 보세요.</p>'; return; }
       const r = await api(`/api/member/search?q=${encodeURIComponent(q)}`);
       if (r.status === 401) return renderMember(root, code, r.data.message);
       lastSets = r.data.sets || [];
       box.innerHTML = `<p class="sub">검색 결과 ${lastSets.length}개</p>` + setList(lastSets, true);
-    }, 300);
-  });
+  }
+  root.querySelector('#q').addEventListener('input', () => { clearTimeout(t); t = setTimeout(runSearch, 300); });
   root.querySelector('#logout').addEventListener('click', async () => {
     await api('/api/member/logout', { method: 'POST' });
     renderMember(root, code);

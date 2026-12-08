@@ -49,4 +49,29 @@ await mgr(`/api/branch/${B}/members/${kim.id}/leave`, { method: 'POST' });
 check('탈퇴 후 같은 주소 재생 불가', (await b(srcB, { headers: { range: 'bytes=0-1' } })).status === 401);
 await mgr(`/api/branch/${B}/members/${kim.id}/restore`, { method: 'POST' });
 
+// ---------- 이어듣기 ----------
+const h = client('10.4.1.1');
+await h('/api/member/login', { method: 'POST', body: { branch_code: B, pin: 'HGD1234' } });
+const doll = (await h('/api/member/search?q=doll')).data.sets[0];
+const [cd1, cd2] = doll.tracks.map((t) => t.id);
+check('이어듣기 저장', (await h('/api/member/progress', { method: 'POST', body: { track: cd2, position: 123.4, duration: 600 } })).status === 200);
+let s = (await h('/api/member/search?q=doll')).data.sets[0];
+check('검색 결과에 이어듣기 위치(CD2 123초)', s.resume && s.resume.track === cd2 && s.resume.position === 123 && s.resume.label === 'CD2', JSON.stringify(s.resume));
+const one = (await h(`/api/member/set/${cd1}`)).data.set;
+check('플레이어용 세트 정보에도 같은 위치', one.resume?.track === cd2 && one.tracks.length === 2);
+const k = client('10.4.1.2');
+await k('/api/member/login', { method: 'POST', body: { branch_code: B, pin: 'KGC5678' } });
+check('다른 회원에게는 내 이어듣기 위치가 안 보임', !(await k('/api/member/search?q=doll')).data.sets[0].resume);
+check('잘못된 위치 거부', (await h('/api/member/progress', { method: 'POST', body: { track: cd1, position: -5 } })).status === 400);
+check('없는 음원 위치 저장 404', (await h('/api/member/progress', { method: 'POST', body: { track: 'nope', position: 5, duration: 10 } })).status === 404);
+// 화면 이탈 저장(sendBeacon): 같은 사이트에서 온 것만
+const beacon = (headers) => h('/api/member/progress-beacon', { method: 'POST', headers: { 'x-app': undefined, 'content-type': 'text/plain', ...headers }, body: { track: cd1, position: 42, duration: 600 } });
+check('beacon: 다른 사이트에서 온 요청 403', (await beacon({ 'sec-fetch-site': 'cross-site' })).status === 403);
+check('beacon: 출처 정보 없으면 403', (await beacon({})).status === 403);
+check('beacon: 같은 사이트 200', (await beacon({ 'sec-fetch-site': 'same-origin' })).status === 200);
+s = (await h('/api/member/search?q=doll')).data.sets[0];
+check('가장 최근 저장(CD1 42초)으로 이어듣기', s.resume?.track === cd1 && s.resume.position === 42);
+await h('/api/member/progress', { method: 'POST', body: { track: cd2, position: 598, duration: 600 } });
+check('마지막 CD 를 끝까지 들으면 처음부터', !(await h('/api/member/search?q=doll')).data.sets[0].resume);
+
 done();
