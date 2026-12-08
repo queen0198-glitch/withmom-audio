@@ -9,6 +9,19 @@ ERC 도서관리 앱과는 완전히 별개의 프로그램입니다(Worker, D1,
 - 링크마다 바탕화면/홈 화면 바로가기가 따로 설치됩니다.
 - 시작 지점은 의왕과천점 1곳이며, 회원은 등록할 때 의왕/과천으로 구분합니다.
 
+## 내 컴퓨터에서 바로 시연하기
+필요한 것: [Node.js](https://nodejs.org) 20 이상(LTS), Git. (선택) ffmpeg 가 있으면 샘플 음원도 만들어집니다.
+
+```bash
+git clone https://github.com/queen0198-glitch/withmom-audio.git
+cd withmom-audio
+npm install
+npm run demo
+```
+화면에 나오는 주소를 브라우저로 열고, 함께 나오는 시연용 아이디·비밀번호·PIN 으로 로그인합니다.
+끝내려면 Ctrl + C, 처음 상태로 다시 시작하려면 `npm run demo -- --reset`.
+시연은 내 컴퓨터 안의 가상 데이터베이스·저장소만 쓰며 실제 Cloudflare 계정과 R2 에는 접근하지 않습니다.
+
 ## 로컬 개발
 ```bash
 npm install

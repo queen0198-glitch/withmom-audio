@@ -2,20 +2,21 @@
 //   지점 관리자: uwgc-admin / local-dev-only-1234 (의왕과천점)
 //   회원: 홍길동(의왕) HGD1234, 김과천(과천) KGC5678
 //   다른 지점(격리 테스트용): test-branch, 관리자 test-admin / local-dev-only-1234
-import { execFileSync } from 'node:child_process';
+import { wrangler } from './wrangler-local.mjs';
 import { readFileSync } from 'node:fs';
 import { hashPassword, hmacHex, aesEncrypt } from '../src/lib/crypto.js';
 
-const vars = Object.fromEntries(readFileSync('.dev.vars', 'utf8').split('\n').filter((l) => l.includes('=')).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
+const vars = Object.fromEntries(readFileSync('.dev.vars', 'utf8').split('\n').filter((l) => l.includes('=')).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1).trim()]));
 const q = (s) => `'${String(s).replace(/'/g, "''")}'`;
-const pw = await hashPassword('local-dev-only-1234');
+export const DEMO_PASSWORD = 'local-dev-only-1234';
+const pw = await hashPassword(DEMO_PASSWORD);
 
 const sql = [];
 sql.push(`INSERT OR IGNORE INTO branches (code, name, areas) VALUES ('test-branch', '테스트지점', '[]');`);
 sql.push(`INSERT OR IGNORE INTO admins (branch_id, role, login_id, pw_hash, name) SELECT id, 'manager', 'uwgc-admin', ${q(pw)}, '의왕과천 관리자' FROM branches WHERE code = 'uiwang-gwacheon';`);
 sql.push(`INSERT OR IGNORE INTO admins (branch_id, role, login_id, pw_hash, name) SELECT id, 'manager', 'test-admin', ${q(pw)}, '테스트 관리자' FROM branches WHERE code = 'test-branch';`);
 
-const run = (args) => execFileSync('npx', ['wrangler', 'd1', 'execute', 'DB', '--local', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+const run = (args) => wrangler(['d1', 'execute', 'DB', '--local', ...args]);
 run(['--command', sql.join('\n')]);
 
 const ids = JSON.parse(run(['--json', '--command', "SELECT id, code FROM branches"]))[0].results;
