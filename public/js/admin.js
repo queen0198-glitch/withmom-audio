@@ -1,4 +1,5 @@
 import { api, esc, setManifest, brandBar } from './api.js';
+import { renderMembers } from './members.js';
 
 const loginForm = (title, sub) => `
   <div class="card narrow">
@@ -253,15 +254,8 @@ export async function renderBranchAdmin(root, code) {
     return bindLogin(root, code, again);
   }
   const me = await api('/api/admin/me');
-  root.innerHTML = brandBar(`위드맘 ${esc(bname)} 관리자`, whoBox(me.data.login_id)) + `
-    <div class="card">
-      <h1>회원 관리</h1>
-      <p class="sub">회원 가입·탈퇴, PIN 관리 화면은 3단계에서 연결됩니다.</p>
-      <p>회원 구분: ${esc(info.data.areas.join(' · ') || '없음')}</p>
-      <p>회원용 링크: ${linkCell(`${location.origin}/b/${code}/`)}</p>
-      <p class="sub">회원을 등록하면 이 링크와 PIN 을 함께 복사하거나 카카오톡 등으로 바로 보낼 수 있습니다(3단계).</p>
-    </div>`;
+  root.innerHTML = brandBar(`위드맘 ${esc(bname)} 관리자`, whoBox(me.data.login_id)) + `<div id="members"></div>`;
   logoutBtn(root, again);
   bindPasswordChange(root);
-  bindCopy(root);
+  await renderMembers(root.querySelector('#members'), info.data, me.data);
 }

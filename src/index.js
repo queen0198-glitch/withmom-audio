@@ -4,6 +4,7 @@ import publicRoutes from './routes/public.js';
 import memberRoutes from './routes/member.js';
 import adminRoutes, { requireAdmin, requireSuper, branchScope } from './routes/admin.js';
 import superRoutes from './routes/super.js';
+import memberAdminRoutes from './routes/members.js';
 
 const app = new Hono();
 
@@ -30,6 +31,7 @@ branchApi.get('/info', (c) => {
   const b = c.get('branch');
   return c.json({ code: b.code, name: b.name, areas: b.areas });
 });
+branchApi.route('/', memberAdminRoutes);
 app.route('/api/branch/:code', branchApi);
 
 // 통합관리 API (super 만)

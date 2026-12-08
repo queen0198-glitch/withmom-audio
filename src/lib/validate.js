@@ -45,3 +45,12 @@ export function tempPassword(len = 10) {
   for (let i = 0; i < len; i++) s += all[r[i] % all.length];
   return letters[r[0] % letters.length] + s.slice(1, -1) + digits[r[len - 1] % digits.length];
 }
+
+// 연락처: 숫자만 9~11자리 → 010-1234-5678 형태로 맞춘다. 잘못되면 null.
+export function normalizePhone(input) {
+  const d = String(input || '').replace(/[^0-9]/g, '');
+  if (d.length < 9 || d.length > 11) return null;
+  if (d.length === 11) return `${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7)}`;
+  if (d.length === 10) return d.startsWith('02') ? `02-${d.slice(2, 6)}-${d.slice(6)}` : `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}`;
+  return `${d.slice(0, 2)}-${d.slice(2, 5)}-${d.slice(5)}`;
+}
