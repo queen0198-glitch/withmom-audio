@@ -18,7 +18,8 @@ npm run db:migrate:local         # 로컬 D1 에 스키마 적용
 npm run seed:dev                 # 로컬 D1 에 테스트 계정 (아래 참고)
 npm run dev                      # http://localhost:8787
 npm test
-node scripts/smoke-step1.mjs     # dev 서버가 켜진 상태에서 통합 점검
+node scripts/smoke-step1.mjs     # dev 서버가 켜진 상태에서 통합 점검(로그인·권한)
+node scripts/smoke-step2.mjs     # 지점·관리자 관리
 ```
 
 로컬 테스트 계정(로컬 전용): 통합관리자 `choi0198` / 지점 관리자 `uwgc-admin` (비밀번호는 `.dev.vars` 의 SUPER_ADMIN_INITIAL_PASSWORD, 시드 스크립트 참고), 회원 PIN `HGD1234`(의왕), `KGC5678`(과천).

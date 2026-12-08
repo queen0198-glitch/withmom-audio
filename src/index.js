@@ -3,6 +3,7 @@ import { csrfGuard, fail } from './lib/http.js';
 import publicRoutes from './routes/public.js';
 import memberRoutes from './routes/member.js';
 import adminRoutes, { requireAdmin, requireSuper, branchScope } from './routes/admin.js';
+import superRoutes from './routes/super.js';
 
 const app = new Hono();
 
@@ -34,10 +35,7 @@ app.route('/api/branch/:code', branchApi);
 // 통합관리 API (super 만)
 const superApi = new Hono();
 superApi.use('*', requireAdmin, requireSuper);
-superApi.get('/branches', async (c) => {
-  const { results } = await c.env.DB.prepare('SELECT code, name, areas, active FROM branches ORDER BY id').all();
-  return c.json({ branches: results.map((b) => ({ ...b, areas: JSON.parse(b.areas || '[]') })) });
-});
+superApi.route('/', superRoutes);
 app.route('/api/super', superApi);
 
 // 바로가기(PWA) manifest: 링크마다 따로 설치되도록 id/start_url/scope 를 다르게 준다.

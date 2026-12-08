@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { clientIp, readJson, fail, parseAreas } from '../lib/http.js';
 import { hashPassword, verifyPassword, safeEqual } from '../lib/crypto.js';
+import { checkPassword } from '../lib/validate.js';
 import { lockedMinutes, recordFailure, clearFailures } from '../lib/ratelimit.js';
 import { createSession, readSession, endSession } from '../lib/session.js';
 import { audit } from '../lib/audit.js';
@@ -74,6 +75,7 @@ export async function requireAdmin(c, next) {
     return fail(c, 401, 'UNAUTHORIZED', '다시 로그인해 주세요.');
   }
   c.set('admin', a);
+  c.set('sessionId', session.id);
   await next();
 }
 
@@ -99,6 +101,26 @@ r.get('/me', requireAdmin, (c) => {
     login_id: a.login_id, name: a.name, role: a.role,
     branch: a.branch_code ? { code: a.branch_code, name: a.branch_name } : null,
   });
+});
+
+// 본인 비밀번호 변경. 바꾸면 다른 기기의 로그인은 끊고 지금 기기는 유지한다.
+r.post('/password', requireAdmin, async (c) => {
+  const db = c.env.DB;
+  const a = c.get('admin');
+  const body = await readJson(c);
+  const row = await db.prepare('SELECT pw_hash FROM admins WHERE id = ?').bind(a.id).first();
+  if (!(await verifyPassword(String(body.current_password || ''), row.pw_hash))) {
+    return fail(c, 400, 'BAD_CURRENT', '지금 비밀번호가 올바르지 않습니다.');
+  }
+  const pw = String(body.new_password || '');
+  const err = checkPassword(pw);
+  if (err) return fail(c, 400, 'BAD_INPUT', err);
+  await db.batch([
+    db.prepare('UPDATE admins SET pw_hash = ? WHERE id = ?').bind(await hashPassword(pw), a.id),
+    db.prepare("UPDATE sessions SET revoked = 'logout' WHERE kind = 'admin' AND user_id = ? AND id != ? AND revoked = ''").bind(a.id, c.get('sessionId')),
+  ]);
+  await audit(db, { branchId: a.branch_id, actorKind: 'admin', actorId: a.id, action: 'password_change' });
+  return c.json({ ok: true });
 });
 
 r.post('/logout', async (c) => {
