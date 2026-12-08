@@ -1,10 +1,12 @@
 import { api, esc, setManifest, brandBar } from './api.js';
 import { setList } from './sets.js';
+import { openPlayer, closePlayer } from './player.js';
 
 let poll = null;
 
 export async function renderMember(root, code, notice = '') {
   clearInterval(poll);
+  closePlayer();
   const pub = await api(`/api/public/branch/${encodeURIComponent(code)}`);
   if (!pub.ok) {
     root.innerHTML = brandBar('위드맘 오디오북') + `<div class="card"><h1>지점을 찾을 수 없습니다</h1><p class="sub">지점에서 받은 링크를 다시 확인해 주세요.</p></div>`;
@@ -59,6 +61,14 @@ function showHome(root, code, me) {
       <div id="results"><p class="sub">듣고 싶은 책 제목을 검색해 보세요. 예) magic tree house</p></div>
     </div>`;
   let t;
+  let lastSets = [];
+  const loggedOut = (msg) => renderMember(root, code, msg);
+  root.querySelector('#results').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-play]');
+    if (!b) return;
+    const set = lastSets.find((s) => s.id === b.dataset.play);
+    if (set) openPlayer(set, { onLoggedOut: loggedOut });
+  });
   root.querySelector('#q').addEventListener('input', (e) => {
     clearTimeout(t);
     t = setTimeout(async () => {
@@ -67,7 +77,8 @@ function showHome(root, code, me) {
       if (!q) { box.innerHTML = '<p class="sub">듣고 싶은 책 제목을 검색해 보세요.</p>'; return; }
       const r = await api(`/api/member/search?q=${encodeURIComponent(q)}`);
       if (r.status === 401) return renderMember(root, code, r.data.message);
-      box.innerHTML = `<p class="sub">검색 결과 ${(r.data.sets || []).length}개</p>` + setList(r.data.sets || [], true);
+      lastSets = r.data.sets || [];
+      box.innerHTML = `<p class="sub">검색 결과 ${lastSets.length}개</p>` + setList(lastSets, true);
     }, 300);
   });
   root.querySelector('#logout').addEventListener('click', async () => {

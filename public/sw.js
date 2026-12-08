@@ -1,6 +1,6 @@
 // 앱 셸만 캐시한다. /api/* (음원 스트리밍 포함)는 절대 캐시하지 않는다.
-const CACHE = 'wma-shell-v4';
-const SHELL = ['/index.html', '/style.css', '/js/app.js', '/js/api.js', '/js/admin.js', '/js/member.js', '/js/members.js', '/js/initials.js', '/js/sets.js', '/brand/icon-192.png', '/brand/icon-admin-192.png'];
+const CACHE = 'wma-shell-v5';
+const SHELL = ['/index.html', '/style.css', '/js/app.js', '/js/api.js', '/js/admin.js', '/js/member.js', '/js/members.js', '/js/initials.js', '/js/sets.js', '/js/player.js', '/brand/icon-192.png', '/brand/icon-admin-192.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

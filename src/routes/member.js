@@ -58,6 +58,7 @@ export async function requireMember(c, next) {
     return fail(c, 401, 'INACTIVE', '이용할 수 없는 계정입니다. 지점에 문의해 주세요.');
   }
   c.set('member', m);
+  c.set('memberSessionId', session.id);
   await next();
 }
 

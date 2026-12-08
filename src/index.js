@@ -6,6 +6,7 @@ import adminRoutes, { requireAdmin, requireSuper, branchScope } from './routes/a
 import superRoutes from './routes/super.js';
 import memberAdminRoutes from './routes/members.js';
 import { syncAudio } from './lib/audio-sync.js';
+import { memberPlay, stream } from './routes/stream.js';
 
 export const app = new Hono();
 
@@ -23,6 +24,8 @@ app.get('/api/health', (c) => c.json({ ok: true, app: 'withmom-audio' }));
 
 app.route('/api/public', publicRoutes);
 app.route('/api/member', memberRoutes);
+app.route('/api/member', memberPlay);
+app.route('/api/stream', stream);
 app.route('/api/admin', adminRoutes);
 
 // 지점 관리자 API (manager: 자기 지점만, super: 모든 지점)

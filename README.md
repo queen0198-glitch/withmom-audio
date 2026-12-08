@@ -35,6 +35,7 @@ node scripts/smoke-step1.mjs     # dev 서버가 켜진 상태에서 통합 점�
 node scripts/smoke-step2.mjs     # 지점·관리자 관리
 node scripts/smoke-step3.mjs     # 회원 관리
 node scripts/smoke-step4.mjs     # 음원 목록·검색 (샘플 음원 필요)
+node scripts/smoke-step5.mjs     # 보호 스트리밍
 ```
 
 로컬 테스트 계정(로컬 전용): 통합관리자 `choi0198` / 지점 관리자 `uwgc-admin` (비밀번호는 `.dev.vars` 의 SUPER_ADMIN_INITIAL_PASSWORD, 시드 스크립트 참고), 회원 PIN `HGD1234`(의왕), `KGC5678`(과천).
