@@ -1,0 +1,29 @@
+{
+  "name": "withmom-audio",
+  "version": "1.0.0",
+  "description": "위드맘 오디오북 음원 앱",
+  "scripts": {
+    "dev": "wrangler dev",
+    "test": "vitest run",
+    "seed:audio": "node scripts/seed-local-audio.mjs",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/queen0198-glitch/withmom-audio.git"
+  },
+  "license": "UNLICENSED",
+  "bugs": {
+    "url": "https://github.com/queen0198-glitch/withmom-audio/issues"
+  },
+  "homepage": "https://github.com/queen0198-glitch/withmom-audio#readme",
+  "dependencies": {
+    "hono": "^5.0.0"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2",
+    "wrangler": "^4.171.1"
+  },
+  "private": true,
+  "type": "module"
+}

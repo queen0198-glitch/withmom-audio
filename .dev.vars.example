@@ -1,0 +1,6 @@
+# 복사해서 .dev.vars 로 만들고 값을 채우세요. (.dev.vars 는 커밋하지 않습니다)
+PIN_PEPPER=change-me-long-random
+PIN_ENC_KEY=base64-32-bytes
+STREAM_SIGN_KEY=change-me-long-random
+SUPER_ADMIN_ID=choi0198
+SUPER_ADMIN_INITIAL_PASSWORD=change-me
