@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import app from '../src/index.js';
+import { app } from '../src/index.js';
 
 describe('기본 API', () => {
   it('/api/health 는 ok 와 no-store 헤더를 준다', async () => {

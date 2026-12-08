@@ -52,3 +52,7 @@ migrations_dir = "migrations"
 [[env.production.r2_buckets]]
 binding = "AUDIO"
 bucket_name = "withmom-my-audio-book"
+
+# 매일 03:17 (한국 시간) R2 음원 목록 동기화 — 읽기(list)만 한다
+[env.production.triggers]
+crons = ["17 18 * * *"]

@@ -5,8 +5,9 @@ import memberRoutes from './routes/member.js';
 import adminRoutes, { requireAdmin, requireSuper, branchScope } from './routes/admin.js';
 import superRoutes from './routes/super.js';
 import memberAdminRoutes from './routes/members.js';
+import { syncAudio } from './lib/audio-sync.js';
 
-const app = new Hono();
+export const app = new Hono();
 
 // 모든 API 응답 공통 보안 헤더. API 응답은 절대 캐시하지 않는다.
 app.use('/api/*', async (c, next) => {
@@ -77,4 +78,10 @@ app.onError((err, c) => {
   return fail(c, 500, 'SERVER_ERROR', '잠시 후 다시 시도해 주세요.');
 });
 
-export default app;
+export default {
+  fetch: app.fetch,
+  // 하루 한 번 R2 목록 동기화 (production 의 Cron Trigger)
+  scheduled(event, env, ctx) {
+    ctx.waitUntil(syncAudio(env, 'cron').catch((e) => console.error('cron sync failed', e && e.message)));
+  },
+};

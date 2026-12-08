@@ -95,3 +95,15 @@ button.danger { color: var(--err); border-color: #f1c9c9; }
   td.actions button { margin: 4px 4px 0 0; }
   .bar { flex-wrap: wrap; }
 }
+.stats { display: flex; gap: 10px; flex-wrap: wrap; margin: 8px 0; }
+.stats div { flex: 1 1 120px; background: var(--bg); border-radius: 14px; padding: 12px; text-align: center; }
+.stats b { display: block; font-size: 1.6rem; color: var(--brand-dark); }
+.stats small { color: var(--muted); }
+ul.sets { list-style: none; padding: 0; margin: 8px 0 0; }
+ul.sets li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 4px; border-bottom: 1px solid var(--line); }
+ul.sets small { color: var(--muted); }
+p.empty { color: var(--muted); text-align: center; padding: 16px; }
+.search-bar { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 6px 0 12px; }
+.search-bar input { font-size: 1.1rem; }
+.card + .card { margin-top: 16px; }
+ul.sets li button { flex: none; white-space: nowrap; }

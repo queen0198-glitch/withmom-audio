@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { clientIp, readJson, fail } from '../lib/http.js';
 import { normalizePin, isValidPin, pinLookup } from '../lib/pin.js';
 import { lockedMinutes, recordFailure, clearFailures } from '../lib/ratelimit.js';
+import { searchAudio } from '../lib/audio-search.js';
 import { createSession, readSession, replaceOtherSessions, endSession } from '../lib/session.js';
 
 const r = new Hono();
@@ -63,6 +64,12 @@ export async function requireMember(c, next) {
 r.get('/me', requireMember, (c) => {
   const m = c.get('member');
   return c.json({ name: m.name, area: m.area, branch: { code: m.branch_code, name: m.branch_name } });
+});
+
+// 음원 검색 (로그인한 회원은 모든 음원 검색 가능)
+r.get('/search', requireMember, async (c) => {
+  const q = String(c.req.query('q') || '').slice(0, 100);
+  return c.json({ sets: await searchAudio(c.env.DB, q) });
 });
 
 r.post('/logout', async (c) => {

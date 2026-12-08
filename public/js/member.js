@@ -1,4 +1,5 @@
 import { api, esc, setManifest, brandBar } from './api.js';
+import { setList } from './sets.js';
 
 let poll = null;
 
@@ -51,10 +52,24 @@ function showHome(root, code, me) {
   const where = me.area ? `${me.branch.name}(${me.area})` : me.branch.name;
   root.innerHTML = brandBar('위드맘 오디오북', `<button class="ghost sm" id="logout">로그아웃</button>`) + `
     <div class="hello"><b>${esc(me.name)}</b>님 · ${esc(where)}</div>
+    <div class="search-bar">
+      <input id="q" type="search" placeholder="음원 제목 검색 (영문 대소문자 상관없음)" autocomplete="off" enterkeyhint="search">
+    </div>
     <div class="card">
-      <h1>음원 듣기</h1>
-      <p class="sub">음원 검색과 플레이어는 다음 단계에서 연결됩니다.</p>
+      <div id="results"><p class="sub">듣고 싶은 책 제목을 검색해 보세요. 예) magic tree house</p></div>
     </div>`;
+  let t;
+  root.querySelector('#q').addEventListener('input', (e) => {
+    clearTimeout(t);
+    t = setTimeout(async () => {
+      const q = e.target.value.trim();
+      const box = root.querySelector('#results');
+      if (!q) { box.innerHTML = '<p class="sub">듣고 싶은 책 제목을 검색해 보세요.</p>'; return; }
+      const r = await api(`/api/member/search?q=${encodeURIComponent(q)}`);
+      if (r.status === 401) return renderMember(root, code, r.data.message);
+      box.innerHTML = `<p class="sub">검색 결과 ${(r.data.sets || []).length}개</p>` + setList(r.data.sets || [], true);
+    }, 300);
+  });
   root.querySelector('#logout').addEventListener('click', async () => {
     await api('/api/member/logout', { method: 'POST' });
     renderMember(root, code);

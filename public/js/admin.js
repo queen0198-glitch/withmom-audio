@@ -1,5 +1,6 @@
 import { api, esc, setManifest, brandBar } from './api.js';
 import { renderMembers } from './members.js';
+import { setList } from './sets.js';
 
 const loginForm = (title, sub) => `
   <div class="card narrow">
@@ -82,10 +83,12 @@ export async function renderSuper(root) {
         <tbody>${rows}</tbody>
       </table></div>
     </div>
+    <div class="card" id="audioCard"></div>
     <dialog id="dlg"></dialog>`;
   logoutBtn(root, again);
   bindPasswordChange(root);
   bindCopy(root);
+  renderAudioCard(root.querySelector('#audioCard'));
 
   const dlg = root.querySelector('#dlg');
   const result = root.querySelector('#result');
@@ -178,6 +181,45 @@ export async function renderSuper(root) {
     if (!res.ok) return alert(res.data.message);
     renderSuper(root);
   }));
+}
+
+// ---------- 음원 목록 카드 (통합관리) ----------
+const kst = (s) => (s ? new Date(s.replace(' ', 'T') + 'Z').toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' }) : '-');
+
+async function renderAudioCard(el) {
+  const st = await api('/api/super/audio/status');
+  const d = st.data;
+  const last = d.last_sync;
+  el.innerHTML = `
+    <div class="row-between"><h1>음원 목록</h1><button id="sync">R2 목록 새로고침</button></div>
+    <p class="sub">R2 저장소(withmom-my-audio-book)의 파일 목록을 읽어 검색용 목록을 만듭니다. R2 의 파일은 바꾸지 않습니다. 운영 중에는 매일 새벽 3시쯤 자동으로도 새로고침합니다.</p>
+    <div class="stats">
+      <div><b>${d.sets ?? 0}</b><small>음원(제목)</small></div>
+      <div><b>${d.files ?? 0}</b><small>파일(CD 포함)</small></div>
+      <div><b>${d.missing ?? 0}</b><small>R2 에서 사라진 파일</small></div>
+    </div>
+    <p class="sub">마지막 새로고침: ${last ? `${kst(last.finished_at || last.started_at)} (${last.trigger === 'cron' ? '자동' : '수동'})${last.error ? ' · 실패' : ` · 새 파일 ${last.added}개, 사라진 파일 ${last.removed}개`}` : '아직 없음'}</p>
+    <p class="msg" id="syncMsg"></p>
+    <label for="aq">검색해 보기 (회원 화면과 같은 결과)</label>
+    <input id="aq" type="search" placeholder="예) magic school bus" autocomplete="off">
+    <div id="ares"></div>`;
+  el.querySelector('#sync').addEventListener('click', async (e) => {
+    e.target.disabled = true; e.target.textContent = '가져오는 중…';
+    const r = await api('/api/super/audio/sync', { method: 'POST' });
+    if (!r.ok) { el.querySelector('#syncMsg').textContent = r.data.message; e.target.disabled = false; e.target.textContent = 'R2 목록 새로고침'; return; }
+    renderAudioCard(el);
+  });
+  let t;
+  el.querySelector('#aq').addEventListener('input', (e) => {
+    clearTimeout(t);
+    t = setTimeout(async () => {
+      const q = e.target.value.trim();
+      const box = el.querySelector('#ares');
+      if (!q) { box.innerHTML = ''; return; }
+      const r = await api(`/api/super/audio/search?q=${encodeURIComponent(q)}`);
+      box.innerHTML = setList(r.data.sets || []);
+    }, 250);
+  });
 }
 
 // 대화상자: onSubmit 이 문자열을 돌려주면 오류로 표시, null 이면 닫는다

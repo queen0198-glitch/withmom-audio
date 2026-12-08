@@ -4,6 +4,8 @@ import { readJson, fail, parseAreas } from '../lib/http.js';
 import { hashPassword } from '../lib/crypto.js';
 import { revokeAllSessions } from '../lib/session.js';
 import { audit } from '../lib/audit.js';
+import { syncAudio } from '../lib/audio-sync.js';
+import { searchAudio } from '../lib/audio-search.js';
 import { checkBranchCode, checkName, cleanAreas, checkAreas, checkLoginId, checkPassword, tempPassword } from '../lib/validate.js';
 
 const r = new Hono();
@@ -127,5 +129,32 @@ r.put('/managers/:id', async (c) => {
   await audit(db, { branchId: m.branch_id, actorKind: 'admin', actorId: admin.id, action: password ? 'manager_reset_password' : 'manager_update', target: m.login_id, detail: `active=${active}` });
   return c.json(password ? { ok: true, temp_password: password } : { ok: true });
 });
+
+// ---------- 음원 목록 (R2 는 읽기만) ----------
+r.get('/audio/status', async (c) => {
+  const db = c.env.DB;
+  const [files, sets, missing, last] = await db.batch([
+    db.prepare('SELECT COUNT(*) AS n FROM audio_files WHERE missing = 0'),
+    db.prepare('SELECT COUNT(DISTINCT set_key) AS n FROM audio_files WHERE missing = 0'),
+    db.prepare('SELECT COUNT(*) AS n FROM audio_files WHERE missing = 1'),
+    db.prepare('SELECT started_at, finished_at, total, added, removed, trigger, error FROM audio_sync_log ORDER BY id DESC LIMIT 1'),
+  ]);
+  return c.json({ files: files.results[0].n, sets: sets.results[0].n, missing: missing.results[0].n, last_sync: last.results[0] || null });
+});
+
+r.post('/audio/sync', async (c) => {
+  const admin = c.get('admin');
+  try {
+    const result = await syncAudio(c.env, 'manual');
+    await audit(c.env.DB, { actorKind: 'admin', actorId: admin.id, action: 'audio_sync', detail: JSON.stringify(result) });
+    return c.json({ ok: true, ...result });
+  } catch (e) {
+    console.error('audio sync failed', e && e.message);
+    return fail(c, 500, 'SYNC_FAILED', '음원 목록을 가져오지 못했습니다. 잠시 후 다시 시도해 주세요.');
+  }
+});
+
+// 관리자용 검색 미리보기 (회원 검색과 같은 결과)
+r.get('/audio/search', async (c) => c.json({ sets: await searchAudio(c.env.DB, c.req.query('q')) }));
 
 export default r;
