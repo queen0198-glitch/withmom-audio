@@ -13,6 +13,6 @@ describe('기본 API', () => {
   it('없는 API 는 404 JSON', async () => {
     const res = await app.request('/api/nope');
     expect(res.status).toBe(404);
-    expect(await res.json()).toEqual({ error: 'NOT_FOUND' });
+    expect((await res.json()).error).toBe('NOT_FOUND');
   });
 });

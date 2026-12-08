@@ -40,3 +40,18 @@ button.ghost { background: transparent; color: var(--brand-dark); border: 2px so
 .loading { color: var(--muted); text-align: center; margin-top: 40vh; }
 .foot { margin-top: 28px; text-align: center; color: var(--muted); font-size: .9rem; }
 .foot a { color: var(--muted); }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.bar .brand { margin: 0; }
+.who { color: var(--muted); display: flex; align-items: center; gap: 8px; }
+button.sm { min-height: 36px; padding: 4px 12px; font-size: .9rem; }
+button:disabled { opacity: .6; cursor: default; }
+.narrow { max-width: 420px; }
+.hello { font-size: 1.05rem; margin: 4px 0 14px; padding: 10px 14px; background: #fff; border-radius: 14px; border: 1px solid var(--line); }
+.notice { background: #FFF1E0; border-radius: 12px; padding: 10px 12px; color: var(--brand-dark); }
+.tag { font-size: .8rem; background: var(--line); border-radius: 8px; padding: 2px 6px; }
+.admin { --brand: #5B6C8F; --brand-dark: #44526E; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; font-size: .9rem; }
+code { background: var(--bg); padding: 2px 6px; border-radius: 6px; font-size: .9rem; word-break: break-all; }
